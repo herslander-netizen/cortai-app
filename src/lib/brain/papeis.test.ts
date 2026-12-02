@@ -9,7 +9,7 @@ import { papelDoPainel } from "./papel-do-painel";
 
 const base = { tenantId: "t1", ator: "5511999999999" };
 const cliente: ContextoDoCerebro = { ...base, canal: "whatsapp", telefoneCliente: base.ator };
-const prof: ContextoDoCerebro = { ...base, canal: "whatsapp", papel: "profissional", profissionalId: "p1" };
+const prof: ContextoDoCerebro = { ...base, canal: "whatsapp", papel: "profissional", profissionalId: "p1", permissoes: ["agendamento_manual", "visualizar_clientes"] };
 const dono: ContextoDoCerebro = { ...base, canal: "whatsapp", papel: "dono" };
 const painel: ContextoDoCerebro = { ...base, canal: "painel" };
 const site: ContextoDoCerebro = { ...base, canal: "site" };
@@ -34,6 +34,7 @@ describe("permissões por papel no WhatsApp", () => {
   });
   it("agenda própria funciona no painel; fila e avisos de atraso continuam restritos", () => {
     expect(acaoPermitida("minha_agenda", { ...painel, papel: "profissional", profissionalId: "p1" })).toBe(true);
+    expect(acaoPermitida("minha_agenda", painel)).toBe(false);
     expect(acaoPermitida("minha_agenda", site)).toBe(false);
     for (const a of ["consultar_fila", "avisar_atraso"]) {
       expect(acaoPermitida(a, painel)).toBe(false);
@@ -101,10 +102,13 @@ describe("painel: a CortAI não pode mais do que a pessoa", () => {
     for (const a of ["listar_servicos", "consultar_disponibilidade", "consultar_agendamento"])
       expect(acaoPermitida(a, semNada)).toBe(true);
   });
-  it("a permissão do painel não muda o WhatsApp nem o site", () => {
+  it("no WhatsApp, a equipe precisa das permissões efetivas e o cliente mantém acesso ao próprio agendamento", () => {
     expect(acaoPermitida("cancelar_agendamento", cliente)).toBe(true);
     expect(acaoPermitida("criar_agendamento", prof)).toBe(true);
     expect(acaoPermitida("buscar_cliente", prof)).toBe(true);
+    const semPermissoes = { ...prof, permissoes: [] };
+    expect(acaoPermitida("buscar_cliente", semPermissoes)).toBe(false);
+    expect(acaoPermitida("criar_agendamento", semPermissoes)).toBe(false);
   });
   it("nunca há ação de pagamento no painel", () => {
     expect(acaoPermitida("confirmar_pagamento", gerente)).toBe(false);

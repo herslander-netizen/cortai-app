@@ -31,8 +31,8 @@ export type ContextoDoCerebro = {
   /** Profissional da pessoa da equipe (limita a agenda dela). */
   profissionalId?: string | null;
   /**
-   * Painel: permissões efetivas da pessoa no negócio (resolvidas no servidor por
-   * `has_tenant_permission`). Ausente = nenhuma: ação que exige permissão fica barrada.
+   * Permissões efetivas da equipe no negócio, resolvidas no servidor.
+   * Ausente = nenhuma: ação que exige permissão fica barrada.
    */
   permissoes?: readonly string[];
 };
@@ -953,12 +953,13 @@ export function acaoPermitida(nome: string, ctx: ContextoDoCerebro): boolean {
   if (!a) return false;
   if (ehEquipeNoWhatsapp(ctx)) {
     const papel = ctx.papel as Papel;
+    if (!temPermissoes(a, ctx)) return false;
     if (a.papeis) return a.papeis.includes(papel);
     if (nome === "encaminhar_humano") return false;
     if (papel === "profissional" && SO_DONO.has(nome)) return false;
     return a.canais.includes("painel");
   }
-  if (a.papeis && !a.canais.length) return false;
+  if (a.papeis && (!ctx.papel || !a.papeis.includes(ctx.papel))) return false;
   return a.canais.includes(ctx.canal) && permitidoNoPainel(nome, a, ctx);
 }
 
@@ -971,8 +972,11 @@ export function acaoPermitida(nome: string, ctx: ContextoDoCerebro): boolean {
 function permitidoNoPainel(nome: string, a: Definicao, ctx: ContextoDoCerebro): boolean {
   if (ctx.canal !== "painel") return true;
   if (ctx.papel === "profissional" && SO_DONO.has(nome)) return false;
-  if (!a.permissoes?.length) return true;
-  return a.permissoes.every((p) => ctx.permissoes?.includes(p));
+  return temPermissoes(a, ctx);
+}
+
+function temPermissoes(a: Definicao, ctx: ContextoDoCerebro): boolean {
+  return a.permissoes?.every((p) => ctx.permissoes?.includes(p)) ?? true;
 }
 
 /** Permissões que o painel precisa resolver para a pessoa (todas as exigidas pelas ações). */

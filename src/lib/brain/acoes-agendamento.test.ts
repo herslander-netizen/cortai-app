@@ -283,7 +283,12 @@ describe("quem pode usar o quê (permissões)", () => {
   });
   it("equipe no WhatsApp pode buscar por nome", () => {
     expect(
-      acaoPermitida("buscar_cliente_por_nome", { ...base, canal: "whatsapp", papel: "dono" }),
+      acaoPermitida("buscar_cliente_por_nome", {
+        ...base,
+        canal: "whatsapp",
+        papel: "dono",
+        permissoes: ["visualizar_clientes"],
+      }),
     ).toBe(true);
     expect(
       acaoPermitida("buscar_cliente_por_nome", {
@@ -291,15 +296,19 @@ describe("quem pode usar o quê (permissões)", () => {
         canal: "whatsapp",
         papel: "profissional",
         profissionalId: "p1",
+        permissoes: ["visualizar_clientes"],
       }),
     ).toBe(true);
   });
   it("a descrição da ferramenta de agendar muda conforme a política (painel × WhatsApp)", () => {
     const noPainel = ferramentasDoContexto(ctx).find((f) => f.name === "criar_agendamento")!;
     expect(noPainel.description).toMatch(/executa na hora/);
-    const noZap = ferramentasDoContexto({ ...base, canal: "whatsapp", papel: "dono" }).find(
-      (f) => f.name === "criar_agendamento",
-    )!;
+    const noZap = ferramentasDoContexto({
+      ...base,
+      canal: "whatsapp",
+      papel: "dono",
+      permissoes: ["agendamento_manual"],
+    }).find((f) => f.name === "criar_agendamento")!;
     expect(noZap.description).toMatch(/só executa depois que a pessoa confirmar/);
     expect(noZap.description).not.toMatch(/executa na hora/);
   });

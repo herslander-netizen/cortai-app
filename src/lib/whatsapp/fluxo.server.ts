@@ -877,6 +877,7 @@ async function responderComCerebro(input: {
   const { data: conversa } = await db
     .from("conversas_whatsapp")
     .select("modo_humano, ia_ativa, contexto")
+    .eq("tenant_id", input.tenantId)
     .eq("id", input.conversaId)
     .maybeSingle();
   // Quem fala: equipe com telefone verificado deste negócio, ou cliente.
@@ -895,6 +896,7 @@ async function responderComCerebro(input: {
     db
       .from("mensagens_whatsapp")
       .select("direcao, conteudo")
+      .eq("tenant_id", input.tenantId)
       .eq("conversa_id", input.conversaId)
       .order("criado_em", { ascending: false })
       .limit(17),
@@ -904,6 +906,21 @@ async function responderComCerebro(input: {
   if (linhas.length && linhas[linhas.length - 1]?.direcao === "entrada") linhas.pop();
   const contexto = (conversa.contexto ?? {}) as Record<string, any>;
   const { pensarCortai } = await import("@/lib/brain/agente.server");
+  const { permissoesUsadasNoPainel } = await import("@/lib/brain/acoes.server");
+  const permissoes = equipe
+    ? (
+        await Promise.all(
+          permissoesUsadasNoPainel().map(async (chave) => {
+            const { data, error } = await db.rpc("permissao_efetiva", {
+              _user: equipe.userId,
+              _tenant: input.tenantId,
+              _perm: chave,
+            });
+            return !error && data === true ? chave : null;
+          }),
+        )
+      ).filter((chave) => chave !== null)
+    : [];
   const r = await pensarCortai({
     ctx: {
       tenantId: input.tenantId,
@@ -912,6 +929,7 @@ async function responderComCerebro(input: {
       telefoneCliente: equipe ? null : input.telefone,
       papel: equipe?.papel ?? "cliente",
       profissionalId: equipe?.profissionalId ?? null,
+      permissoes,
     },
     persona: {
       nome: equipe
@@ -936,15 +954,11 @@ async function responderComCerebro(input: {
       const { data, error } = await db
         .from("conversas_whatsapp")
         .update({ contexto: { ...contexto, cerebro: { pendente: null } } as never })
+        .eq("tenant_id", input.tenantId)
         .eq("id", input.conversaId)
         .eq("contexto->cerebro->pendente->>id", pendenteId)
         .select("id");
-      if (error) {
-        // Falha de infraestrutura (não "perdi a corrida"): mantém o comportamento anterior
-        // em vez de travar toda confirmação; o erro fica registrado.
-        console.error("[cerebro] não consegui reivindicar a ação pendente:", error.message);
-        return true;
-      }
+      if (error) throw error;
       return (data?.length ?? 0) === 1;
     },
   });
@@ -956,6 +970,7 @@ async function responderComCerebro(input: {
       contexto: { ...contexto, cerebro: { pendente: r.pendente } } as never,
       ...(r.pedirHumano && !equipe ? { modo_humano: true } : {}),
     })
+    .eq("tenant_id", input.tenantId)
     .eq("id", input.conversaId);
   if (r.pedirHumano && !equipe) {
     await db
