@@ -45,3 +45,10 @@ Sugestão de convite
 - Medir conclusão de reservas, tentativas de horários já ocupados, entrega entre clientes com consentimento e incidentes de suporte por negócio.
 - Ampliar o piloto após concluir a matriz, verificar a versão anterior para retorno e designar quem acompanha incidentes de agenda, WhatsApp e acesso.
 - Se houver reserva duplicada, escrita sem confirmação, exposição entre negócios ou envio sem consentimento, pausar o piloto, desligar a automação afetada e acionar o retorno à versão validada.
+
+## Rodada de homologação de 02/12/2026
+
+- Na candidata da prévia `8d1199ce`, 496 testes focados de agendamento público, webhook e WhatsApp passaram. A Central de Atendimento passou em 15 cenários Chromium com backend simulado, incluindo permissões da equipe, confirmação de comandos e concorrência entre aparelhos.
+- No Supabase de prévia, 63 verificações passaram em seis rotinas de teste com transações revertidas. A rodada cobriu agendamento sem ficha, horários especiais, lista de espera, mensagem pós-agendamento, regras do atendente e consentimento.
+- O negócio identificado como teste na prévia não tinha serviços nem profissionais ativos na consulta. A validação de uma reserva real pela interface exige um negócio de teste com catálogo e horários configurados.
+- O envio real segue pendente de pareamento na prévia. Remetente de homologação com final 7208 e destinatário com final 1983. A última consulta encontrou zero conexões principais. Nenhuma mensagem real foi enviada nessa rodada.
