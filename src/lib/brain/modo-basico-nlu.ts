@@ -25,18 +25,21 @@ import { ehPerguntaDeAjuda } from "./ajuda-do-painel";
 
 export type Intencao =
   | "agendar"
-  | "minha_agenda"
   | "movimento"
   | "servicos"
   | "profissionais"
   | "funcionamento"
   | "buscar_cliente"
   | "disponibilidade"
+  | "agenda"
+  | "fila"
+  | "atraso"
+  | "conversa"
   | "ajuda"
   | "como_fazer";
 
 const VERBO_DE_AGENDAR = /\b(agend\w*|marc(?:ar|a|ando)|marqu\w*|reserv\w*|encaix\w*)\b/;
-const CONSULTA_AGENDA = /\b(?:minha agenda|meus agendamentos?|meus atendimentos?|agenda (?:de|do|para) (?:hoje|amanha|dia)|(?:quais|quantos|mostra|mostre|ver|listar|consultar|como esta|como ta)\b.{0,60}\b(?:agendamentos?|atendimentos?|agenda))\b/;
+const CONSULTA_AGENDA = /\b(?:meus horarios|proximos? clientes?|quem e o proximo|qual o proximo|agenda amanha|minha agenda|meus agendamentos?|meus atendimentos?|agenda (?:de|do|para) (?:hoje|amanha|dia)|(?:quais|quantos|mostra|mostre|ver|listar|consultar|como esta|como ta)\b.{0,60}\b(?:agendamentos?|atendimentos?|agenda))\b/;
 
 export function ehConsultaDaAgenda(texto: string): boolean {
   return CONSULTA_AGENDA.test(normalizar(texto));
@@ -49,11 +52,19 @@ export function ehPedidoDeAgendar(texto: string): boolean {
 
 export function intencaoDe(texto: string): Intencao {
   const t = normalizar(texto);
+  // Conversas sociais e dúvidas de capacidade são tratadas sem consultar o banco.
+  if (/^(oi|ola|opa|e ai|bom dia|boa tarde|boa noite|tudo bem|tudo certo|fala|salve|obrigad\w*|valeu|show|perfeito|beleza|entendi|certo|blz|ok)(\s+.*)?$/.test(t) || /\b(quem e voce|o que voce faz|pra que voce serve|como voce pode ajudar|o que consegue fazer|quais comandos|o que posso pedir|nao entendi|estou perdido|por onde comeco)\b/.test(t))
+    return "conversa";
   // "Como coloco um cliente na fila?" é pedido de instrução, não busca nem comando.
   if (ehPerguntaDeAjuda(texto)) return "como_fazer";
-  // Consultar agendamentos existentes NÃO é pedido para criar outro agendamento.
-  if (CONSULTA_AGENDA.test(t)) return "minha_agenda";
+  // Consultas vêm antes de "agendar": "agenda" compartilha o mesmo radical.
+  if (/\b(atras\w*|demor\w*)\b.*\b(avis\w*|comunicar|cliente)\b|\bavis\w*\b.*\b(atras\w*|demor\w*)\b/.test(t))
+    return "atraso";
+  if (ehConsultaDaAgenda(texto))
+    return "agenda";
   if (VERBO_DE_AGENDAR.test(t)) return "agendar";
+  if (/\b(fila|lista de espera|espera agora|quem esta esperando|aguardando)\b/.test(t))
+    return "fila";
   if (
     /\b(quanto entrou|faturamento|faturei|movimento|indicadores?|caixa de hoje|quanto (?:ja )?(?:ganhei|fiz))\b/.test(
       t,
@@ -80,6 +91,7 @@ export function intencaoDe(texto: string): Intencao {
     return "funcionamento";
   if (/\b(servicos?|precos?|quanto custa|tabela de precos?|valores?)\b/.test(t)) return "servicos";
   if (/\b(profissionais|equipe|barbeiros?|quem atende)\b/.test(t)) return "profissionais";
+  if (/\b(como esta o dia|como ta o dia|tem movimento hoje|o que tenho hoje|qual a situacao de hoje|resumo do dia)\b/.test(t)) return "agenda";
   return "ajuda";
 }
 
